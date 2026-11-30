@@ -1,0 +1,154 @@
+\markboth{Milestone 5}{Ant colony optimization}
+\noindent{\LARGE\bfseries Ant colony optimization}\par\medskip
+
+\section*{Problem and objective}
+The team assigns tasks with locations, service times, payload demands and vehicle-type
+requirements to a heterogeneous fleet. Each vehicle starts and finishes at a common depot.
+A solution contains one ordered task list per vehicle and serves each task exactly once.
+An aerial vehicle uses straight-line legs. The ground-distance matrix scales these legs by a
+detour factor of 1.2. The lines in the route figures show task order in the model.
+
+For vehicle $k$, let $D_k$ be closed-route distance, $v_k$ speed, $e_k$ travel-energy
+rate, $B_k$ battery and $Q_k$ payload capacity. For task $i$, $s_i$ and $q_i$ are service
+time and payload demand. With $R_k$ the ordered route and $T_{\max}$ the deadline,
+\begin{align*}
+T_k &= D_k/v_k + \sum_{i\in R_k}s_i, & E_k &= e_kD_k, & L_k &= \sum_{i\in R_k}q_i,\\
+F &= \tfrac12\frac{\max_k T_k}{T_{\max}} + \tfrac12\frac{\sum_k E_k}{\sum_k B_k}.
+\end{align*}
+Feasible routes obey task compatibility, $L_k\le Q_k$, $E_k\le B_k$ and
+$T_k\le T_{\max}$. Each payload, energy or deadline excess is divided by its
+limit. Their sum plus the fraction of incompatible tasks gives violation $V$.
+The algorithms minimize $F$ on feasible solutions. Infeasible solutions are ranked by
+violation, with $F$ as the tie-break in ACO.
+
+\section*{Why ACO and how an ant constructs routes}
+ACO builds discrete routes directly. A pheromone table for each vehicle records useful
+edges in previous solutions, so the same edge can have different strengths for different
+vehicles. A cost heuristic accounts for time and energy while the algorithm constructs
+each route. A seeded shuffle supplies different task orders to different ants.
+
+\begin{enumerate}
+\item Initialize each vehicle's edge pheromone to 1. Shuffle the tasks, then order them
+  by number of compatible vehicles, so the most restricted tasks are inserted first.
+\item For the next task, find its shortest-distance insertion on each compatible vehicle,
+  including both depot legs. Compute the resulting time, energy and payload. Keep candidates
+  with the smallest increase in normalized resource violation. If all candidates add violation,
+  this rule still completes the assignment with a measurable violation.
+\item Sample a remaining candidate with weight $\tau^\alpha/h^\beta$. Here $\tau$ is the
+  geometric mean of the two inserted edges' pheromone values with a 0.05 floor.
+  The heuristic cost is
+  \[ h = 0.002 + \tfrac12\left[
+  \frac{\max(0,T'_k-M)+0.25(T'_k-T_k)}{T_{\max}} +
+  \frac{E'_k-E_k}{\sum_k B_k}\right], \]
+  where $M$ is the current makespan. The added time term breaks ties when the makespan
+  stays constant. Apply the sampled insertion and continue until every task is assigned.
+\item Evaluate each completed ant. After each batch, evaporate a fraction $\rho$ of
+  trail strength. On each undirected edge of the best ant in the batch, add
+  $1/(1+F+10V)$ after applying the 0.05 floor, and cap the reinforced value at 5.
+  Retain the best complete solution seen so far. Repeat until the evaluation budget
+  is exhausted, shortening the last batch if necessary.
+\end{enumerate}
+
+The default run uses 20 ants per batch, $\alpha=1$, $\beta=3$, $\rho=0.20$ and
+3,000 complete evaluations. The evaluator and study runner use the Python standard
+library. Insertion scans at most the positions across all compatible routes per task.
+This gives worst-case $O(n^2+mn)$ construction per ant for $n$ tasks and $m$ vehicles.
+
+\section*{Cases and comparison protocol}
+The study reuses the eight saved synthetic instances from Milestone 4. All are fixed
+instances generated with instance seed 0. The five runs per case vary solver seeds 0--4.
+The full coordinates, task attributes, vehicle capacities, batteries and distance matrices
+are in the corresponding \texttt{results/milestone4/*\_instance.json} files. Ground and
+aerial vehicles use speeds of 2 and 10 m/s and energy rates of 0.08 and 0.03 kJ/m,
+respectively. The workload spans 6 to 100 tasks with an aerial battery stress case
+and a case dominated by type-restricted tasks.
+
+\input{milestone5_data/cases}
+
+SA and GA are the archived implementations from Milestones 3 and 4. Their recorded
+solutions are scored again with the same standard-library evaluator as ACO. All use
+the same 3,000-evaluation cap. GA and ACO spend the full cap. SA can use fewer
+evaluations when it cannot generate a proposal. We report feasibility and mean makespan,
+energy and $F$ over feasible seeds. The CSV also gives sample standard deviations,
+violations, evaluation counts and ACO wall time. Archived SA and GA timing cannot
+support a controlled runtime comparison with this study.
+
+\section*{Exact validation}
+The four-city classroom benchmark has exact length 4. The routing study also validates
+against exhaustive solutions of the heterogeneous six- and seven-task cases. For
+each vehicle and compatible task subset, enumerate all closed tours and retain the
+shortest feasible one. With the subset fixed, load and service time stay fixed, so
+longer distances cannot improve either objective or resource feasibility. Enumerating
+disjoint covers of those subsets over the labeled fleet therefore gives a global
+feasible optimum for this model. The exact objective values are 0.225169617 and
+0.282129745 for six and seven tasks, respectively. All five ACO seeds reach both
+optima, as do the archived SA and GA seeds. The relative objective gap is 0\% in all
+30 exact-case runs. In the six-task test, a separate exhaustive assignment-and-order
+search checks the subset oracle.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Case & Exact $F$ & ACO seeds at optimum & SA and GA seeds at optimum \\
+\midrule
+exact6 & 0.225169617 & 5/5 & 10/10 \\
+exact7 & 0.282129745 & 5/5 & 10/10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Results across instances}
+\input{milestone5_data/comparison}
+
+ACO and both baselines tie on the exact cases. On small10 the mean makespan is the same
+for all three and ACO saves about 0.09 kJ. On reference30 and gao50, ACO lowers both mean
+makespan and mean energy. ACO finds feasible routes in all five battery75 runs. The
+archived SA and GA runs each find zero, so direct feasible quality means for those
+methods are unavailable in that case. On restricted90, ACO reduces mean makespan to
+1,065.9 s from 1,545.7 s for SA and 1,790.5 s for GA. It also uses the least mean
+energy. The same two-metric result holds on gao100 at 961.3 s and 1,001.8 kJ for ACO.
+Recorded mean ACO time rose from under 1 s on the exact cases to about 52 s on
+gao100 under six-worker execution. Fleet size and task restrictions change alongside
+task count, so this is an observed runtime trend across cases.
+
+\input{milestone5_data/routes}
+
+\section*{Parameter effects}
+\input{milestone5_data/sweep}
+
+On reference30, all parameter settings are feasible for five out of five seeds. The
+lowest mean $F$ among those settings is 0.16744 with 40 ants, compared with 0.16848
+at 20 ants. Ten ants achieve a lower mean makespan than the default but use more energy.
+At a fixed evaluation cap, increasing ants per batch reduces the number of pheromone
+updates. Lowering $\beta$ to 1 raises mean energy and raises mean $F$ to 0.17615. The
+mean $F$ with $\beta=5$ is 0.16796. Evaporation rates 0.05 and 0.50 yield mean $F$
+values of 0.16809 and 0.16962, respectively. These are single-factor observations on
+one instance. They leave interactions and transfer to other cases open.
+
+\clearpage
+\section*{Conclusion and limitations}
+ACO found a feasible solution in all 40 default runs and achieved the lowest mean
+$F$ among the comparable feasible methods on all six non-exact instances. The exact
+optima validate the solver on the two small instances. The larger results remain
+heuristic and use one synthetic instance per configuration, so the five solver seeds
+measure search variability on those instances. The case identifiers \texttt{gao50}
+and \texttt{gao100} denote synthetic sizes. The model uses simple travel-energy and
+ground-detour approximations. Comparing throughput would require re-running all
+algorithms on the same host with a consistent timing protocol.
+
+\section*{Reproduction}
+Run these commands from the repository root with Python 3.10 or later.
+
+\begin{verbatim}
+python -m unittest discover -s tests -p "test_aco*.py"
+python run_milestone5.py --workers 6
+python build_milestone5_report.py
+\end{verbatim}
+
+The full study writes to \texttt{results/milestone5}. The raw CSV contains one row
+per seed and setting. Open \texttt{study.html} for route maps and convergence figures.
+The \texttt{solutions.json} file contains the exact references, representative routes
+and corresponding histories. The inherited Milestone 4 instance and baseline files
+are read-only inputs. The narrated video shows a shorter three-case run and the
+route comparison from the full study.

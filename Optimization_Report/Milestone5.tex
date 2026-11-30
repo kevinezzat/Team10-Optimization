@@ -1,0 +1,18 @@
+\documentclass[12pt,a4paper,oneside]{book}
+\input{Sections/01_class_and_packages}
+\input{Sections/02_new_commands}
+\input{Sections/03_Authors_info}
+\renewcommand{\titleOfProject}{Heterogeneous UAV--UGV Cooperative Task Allocation and Routing\\[2mm] Milestone 5 Progress Report}
+\renewcommand{\today}{30 November 2026}
+\hypersetup{pdftitle={Milestone 5 Progress Report - Heterogeneous UAV-UGV Routing},pdfauthor={Team 10}}
+
+\begin{document}
+\begingroup
+\let\templatevspace\vspace
+\renewcommand{\vspace}[1]{\templatevspace{\dimexpr#1*2/3\relax}}
+\input{Sections/04_titlepage}
+\endgroup
+\pagestyle{headings}
+\pagenumbering{arabic}
+\input{chapters/milestone5}
+\end{document}
