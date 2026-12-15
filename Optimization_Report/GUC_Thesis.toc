@@ -46,8 +46,22 @@
 \contentsline {subsection}{\numberline {4.4.6}Adaptive Operator Selection and Reheating}{28}{subsection.4.4.6}%
 \contentsline {subsection}{\numberline {4.4.7}Bi-Objective Weight ($\alpha $) and Pareto Frontier}{28}{subsection.4.4.7}%
 \contentsline {paragraph}{Trade-off Analysis:}{28}{section*.38}%
-\contentsline {chapter}{\numberline {5}Conclusion}{30}{chapter.5}%
-\contentsline {section}{\numberline {5.1}Summary of Contributions}{30}{section.5.1}%
-\contentsline {chapter}{\numberline {6}Future Work}{32}{chapter.6}%
-\contentsline {chapter}{Appendix}{33}{section*.39}%
-\contentsline {chapter}{References}{34}{section*.40}%
+\contentsline {chapter}{\numberline {5}Genetic Algorithm: Milestone 4}{30}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Implementation}{30}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Experimental design}{30}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Measured results}{31}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Discussion and limitations}{31}{section.5.4}%
+\contentsline {chapter}{\numberline {6}Ant Colony Optimization: Milestone 5}{35}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Problem and objective}{35}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Why ACO and how an ant constructs routes}{35}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Cases and comparison protocol}{36}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Exact validation}{37}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Results across instances}{38}{section.6.5}%
+\contentsline {section}{\numberline {6.6}Parameter effects}{39}{section.6.6}%
+\contentsline {section}{\numberline {6.7}Conclusion and limitations}{40}{section.6.7}%
+\contentsline {section}{\numberline {6.8}Reproduction}{40}{section.6.8}%
+\contentsline {chapter}{\numberline {7}Conclusion}{41}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Summary of Contributions}{41}{section.7.1}%
+\contentsline {chapter}{\numberline {8}Future Work}{43}{chapter.8}%
+\contentsline {chapter}{Appendix}{44}{section*.44}%
+\contentsline {chapter}{References}{45}{section*.45}%

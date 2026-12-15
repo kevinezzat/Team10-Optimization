@@ -20,6 +20,10 @@ A level-1 auxiliary file: chapters/Methodology.aux
 Reallocating 'name_of_file' (item size: 1) to 21 items.
 A level-1 auxiliary file: chapters/results.aux
 Reallocating 'name_of_file' (item size: 1) to 24 items.
+A level-1 auxiliary file: chapters/milestone4.aux
+Reallocating 'name_of_file' (item size: 1) to 24 items.
+A level-1 auxiliary file: chapters/milestone5.aux
+Reallocating 'name_of_file' (item size: 1) to 24 items.
 A level-1 auxiliary file: chapters/conclusion.aux
 Reallocating 'name_of_file' (item size: 1) to 25 items.
 A level-1 auxiliary file: chapters/future_work.aux
@@ -33,7 +37,7 @@ Reallocating 'name_of_file' (item size: 1) to 17 items.
 Database file #1: References/myref.bib
 You've used 5 entries,
             1791 wiz_defined-function locations,
-            489 strings with 4965 characters,
+            491 strings with 5011 characters,
 and the built_in function-call counts, 1280 in all, are:
 = -- 94
 > -- 94

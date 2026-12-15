@@ -8,4 +8,11 @@
 \contentsline {figure}{\numberline {4.3}{\ignorespaces Hyperparameter sensitivity, operator ablation, and Pareto trade-off analyses on the 30-task reference instance.}}{25}{figure.caption.32}%
 \contentsline {figure}{\numberline {4.4}{\ignorespaces Variation of mission makespan $f_1$ and fleet energy consumption $f_2$ as a function of weighting parameter $\alpha \in [0, 1]$.}}{28}{figure.caption.36}%
 \addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces GA and SA comparison over five solver seeds.}}{32}{figure.caption.39}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces One-factor GA studies with sample standard deviations.}}{32}{figure.caption.40}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Example GA convergence including initialization work.}}{32}{figure.caption.41}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces GA solution for the 30-task instance, seed zero.}}{33}{figure.caption.42}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Best feasible reference30 routes for each method. Colors identify vehicles. Ground routes are solid, aerial routes are dashed, and the black square is the common depot.}}{39}{figure.caption.43}%
+\addvspace {10\p@ }
 \addvspace {10\p@ }

@@ -1,6 +1,6 @@
-PWD c:\Users\kevin\Downloads\Optimization_Report
+PWD c:\Users\kevin\OneDrive\Documents\GitHub\Team10-Optimization\Optimization_Report
 INPUT C:\Users\kevin\AppData\Local\MiKTeX\miktex\data\le\pdftex\pdflatex.fmt
-INPUT c:\Users\kevin\Downloads\Optimization_Report\GUC_Thesis.tex
+INPUT c:\Users\kevin\OneDrive\Documents\GitHub\Team10-Optimization\Optimization_Report\GUC_Thesis.tex
 OUTPUT GUC_Thesis.log
 INPUT C:\Program Files\MiKTeX\tex\latex\base\book.cls
 INPUT C:\Program Files\MiKTeX\tex\latex\base\book.cls
@@ -44,6 +44,8 @@ INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\float\float.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\float\float.sty
 INPUT C:\Program Files\MiKTeX\tex\latex\tools\array.sty
 INPUT C:\Program Files\MiKTeX\tex\latex\tools\array.sty
+INPUT C:\Program Files\MiKTeX\tex\latex\tools\longtable.sty
+INPUT C:\Program Files\MiKTeX\tex\latex\tools\longtable.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\multirow\multirow.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\multirow\multirow.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\booktabs\booktabs.sty
@@ -251,6 +253,8 @@ INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\caption.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\caption.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\caption3.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\caption3.sty
+INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\ltcaption.sty
+INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\caption\ltcaption.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\psnfss\times.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\psnfss\times.sty
 INPUT C:\Users\kevin\AppData\Roaming\MiKTeX\tex\latex\pdflscape\pdflscape.sty
@@ -307,6 +311,12 @@ INPUT chapters\Methodology.aux
 INPUT .\chapters\results.aux
 INPUT .\chapters\results.aux
 INPUT chapters\results.aux
+INPUT .\chapters\milestone4.aux
+INPUT .\chapters\milestone4.aux
+INPUT chapters\milestone4.aux
+INPUT .\chapters\milestone5.aux
+INPUT .\chapters\milestone5.aux
+INPUT chapters\milestone5.aux
 INPUT .\chapters\conclusion.aux
 INPUT .\chapters\conclusion.aux
 INPUT chapters\conclusion.aux
@@ -586,6 +596,66 @@ INPUT .\Figures\alpha.png
 INPUT .\Figures\alpha.png
 INPUT .\Figures\alpha.png
 INPUT .\Figures\alpha.png
+INPUT .\chapters\milestone4.tex
+INPUT .\chapters\milestone4.tex
+OUTPUT chapters\milestone4.aux
+INPUT .\chapters\milestone4.tex
+INPUT .\chapters\milestone4.tex
+INPUT chapters\milestone4.tex
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\comparison.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\parameters.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\ga_convergence.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\Figures\milestone4\reference30_GA_routes.png
+INPUT .\chapters\milestone5.tex
+INPUT .\chapters\milestone5.tex
+OUTPUT chapters\milestone5.aux
+INPUT .\chapters\milestone5.tex
+INPUT .\chapters\milestone5.tex
+INPUT chapters\milestone5.tex
+INPUT .\milestone5_data\cases.tex
+INPUT .\milestone5_data\cases.tex
+INPUT .\milestone5_data\cases.tex
+INPUT .\milestone5_data\cases.tex
+INPUT milestone5_data\cases.tex
+INPUT .\milestone5_data\comparison.tex
+INPUT .\milestone5_data\comparison.tex
+INPUT .\milestone5_data\comparison.tex
+INPUT .\milestone5_data\comparison.tex
+INPUT milestone5_data\comparison.tex
+INPUT .\milestone5_data\routes.tex
+INPUT .\milestone5_data\routes.tex
+INPUT .\milestone5_data\routes.tex
+INPUT .\milestone5_data\routes.tex
+INPUT milestone5_data\routes.tex
+INPUT .\milestone5_data\sweep.tex
+INPUT .\milestone5_data\sweep.tex
+INPUT .\milestone5_data\sweep.tex
+INPUT .\milestone5_data\sweep.tex
+INPUT milestone5_data\sweep.tex
 INPUT .\chapters\conclusion.tex
 INPUT .\chapters\conclusion.tex
 OUTPUT chapters\conclusion.aux
@@ -641,6 +711,12 @@ INPUT chapters\Methodology.aux
 INPUT .\chapters\results.aux
 INPUT .\chapters\results.aux
 INPUT chapters\results.aux
+INPUT .\chapters\milestone4.aux
+INPUT .\chapters\milestone4.aux
+INPUT chapters\milestone4.aux
+INPUT .\chapters\milestone5.aux
+INPUT .\chapters\milestone5.aux
+INPUT chapters\milestone5.aux
 INPUT .\chapters\conclusion.aux
 INPUT .\chapters\conclusion.aux
 INPUT chapters\conclusion.aux

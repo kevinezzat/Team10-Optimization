@@ -1,7 +1,6 @@
-\markboth{Milestone 5}{Ant colony optimization}
-\noindent{\LARGE\bfseries Ant colony optimization}\par\medskip
+\chapter{Ant Colony Optimization: Milestone 5}
 
-\section*{Problem and objective}
+\section{Problem and objective}
 The team assigns tasks with locations, service times, payload demands and vehicle-type
 requirements to a heterogeneous fleet. Each vehicle starts and finishes at a common depot.
 A solution contains one ordered task list per vehicle and serves each task exactly once.
@@ -21,7 +20,7 @@ limit. Their sum plus the fraction of incompatible tasks gives violation $V$.
 The algorithms minimize $F$ on feasible solutions. Infeasible solutions are ranked by
 violation, with $F$ as the tie-break in ACO.
 
-\section*{Why ACO and how an ant constructs routes}
+\section{Why ACO and how an ant constructs routes}
 ACO builds discrete routes directly. A pheromone table for each vehicle records useful
 edges in previous solutions, so the same edge can have different strengths for different
 vehicles. A cost heuristic accounts for time and energy while the algorithm constructs
@@ -54,7 +53,7 @@ The default run uses 20 ants per batch, $\alpha=1$, $\beta=3$, $\rho=0.20$ and
 library. Insertion scans at most the positions across all compatible routes per task.
 This gives worst-case $O(n^2+mn)$ construction per ant for $n$ tasks and $m$ vehicles.
 
-\section*{Cases and comparison protocol}
+\section{Cases and comparison protocol}
 The study reuses the eight saved synthetic instances from Milestone 4. All are fixed
 instances generated with instance seed 0. The five runs per case vary solver seeds 0--4.
 The full coordinates, task attributes, vehicle capacities, batteries and distance matrices
@@ -73,7 +72,7 @@ energy and $F$ over feasible seeds. The CSV also gives sample standard deviation
 violations, evaluation counts and ACO wall time. Archived SA and GA timing cannot
 support a controlled runtime comparison with this study.
 
-\section*{Exact validation}
+\section{Exact validation}
 The four-city classroom benchmark has exact length 4. The routing study also validates
 against exhaustive solutions of the heterogeneous six- and seven-task cases. For
 each vehicle and compatible task subset, enumerate all closed tours and retain the
@@ -98,7 +97,7 @@ exact7 & 0.282129745 & 5/5 & 10/10 \\
 \end{tabular}
 \end{center}
 
-\section*{Results across instances}
+\section{Results across instances}
 \input{milestone5_data/comparison}
 
 ACO and both baselines tie on the exact cases. On small10 the mean makespan is the same
@@ -114,7 +113,7 @@ task count, so this is an observed runtime trend across cases.
 
 \input{milestone5_data/routes}
 
-\section*{Parameter effects}
+\section{Parameter effects}
 \input{milestone5_data/sweep}
 
 On reference30, all parameter settings are feasible for five out of five seeds. The
@@ -127,7 +126,7 @@ values of 0.16809 and 0.16962, respectively. These are single-factor observation
 one instance. They leave interactions and transfer to other cases open.
 
 \clearpage
-\section*{Conclusion and limitations}
+\section{Conclusion and limitations}
 ACO found a feasible solution in all 40 default runs and achieved the lowest mean
 $F$ among the comparable feasible methods on all six non-exact instances. The exact
 optima validate the solver on the two small instances. The larger results remain
@@ -137,7 +136,7 @@ and \texttt{gao100} denote synthetic sizes. The model uses simple travel-energy 
 ground-detour approximations. Comparing throughput would require re-running all
 algorithms on the same host with a consistent timing protocol.
 
-\section*{Reproduction}
+\section{Reproduction}
 Run these commands from the repository root with Python 3.10 or later.
 
 \begin{verbatim}
