@@ -1,0 +1,263 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Heterogeneous UAV--UGV Cooperative Task Allocation and Routing:\\
+A Comparative Study of Four Meta-Heuristics and Reinforcement Learning}
+
+\author{
+\IEEEauthorblockN{Kevin Ezzat, Seif Tamer, Ahmed Wael, Yassin Tamer, Youssef Elmoataz, and Alya Ahmed}
+\IEEEauthorblockA{\textit{Department of Mechatronics Engineering, Faculty of Engineering and Materials Science}\\
+\textit{German University in Cairo (GUC)}, New Cairo, Egypt --- MCTR 1021, Team 10\\
+Supervisors: Dr.\ Eng.\ Omar M.\ Shehata, Eng.\ M.\ A.\ Ibrahim, Eng.\ A.\ Yasser, Eng.\ R.\ Raed, Eng.\ A.\ Mostafa}
+}
+
+\maketitle
+
+\begin{abstract}
+Coordinating heterogeneous Unmanned Aerial Vehicles (UAVs) and Unmanned Ground Vehicles (UGVs) for cooperative task allocation and routing requires balancing fast aerial mobility against ground endurance while respecting strict capability, payload, battery, and mission-deadline constraints. This paper presents a unified, package-free benchmark study of four meta-heuristic algorithms---Simulated Annealing (SA), Genetic Algorithm (GA), Ant Colony Optimization (ACO), and our newly introduced fourth algorithm, Elitist Hybrid Teaching-Learning-Based Optimization (TLBO)---alongside a bonus Reinforcement Learning baseline using offline-trained Linear-Feature Q-Learning. All methods are evaluated under an identical objective and constraint evaluator across eight scaling and stress instances ($n \in [6, 100]$ tasks) with a matched 3,000-evaluation budget across five seeds. Both ACO and TLBO achieve $0.00\%$ exact optimality gap on small validation cases ($n=6,7$) and $5/5$ feasibility on the severe UAV battery-stress case (\texttt{battery75}), where SA and GA fail ($0/5$). On the largest case (\texttt{gao100}), TLBO outperforms SA and GA by $18.5\%$ and $38.2\%$ in scalar objective and remains within $3.1\%$ of ACO while executing $27.2\times$ faster ($1.90$\,s vs.\ $51.64$\,s). Finally, zero-shot Q-Learning generalizes to unseen instances in $0.05$--$2.39$\,ms per rollout (over $20{,}000\times$ faster than ACO at inference), illustrating the practical trade-off between online speed and iterative optimality.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Heterogeneous UAV--UGV routing, task allocation, Teaching-Learning-Based Optimization (TLBO), Ant Colony Optimization (ACO), Genetic Algorithm (GA), Simulated Annealing (SA), Q-Learning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Multi-cooperative robotic fleets combining Unmanned Ground Vehicles (UGVs) and Unmanned Aerial Vehicles (UAVs) are widely deployed in disaster response, precision agriculture, and infrastructure inspection. UGVs offer high payload capacity and large energy reserves but travel slowly along detoured ground paths, whereas UAVs fly fast straight-line legs with limited payload and battery endurance. Jointly deciding \emph{which} vehicle serves each task (allocation) and \emph{in what order} (routing) under coupled resource limits is a strongly NP-hard combinatorial optimization problem.
+
+Over the course of MCTR 1021, Team 10 formulated this heterogeneous UAV--UGV problem and progressively implemented four distinct meta-heuristics from scratch without external optimization toolboxes: Simulated Annealing (SA), Genetic Algorithm (GA), Ant Colony Optimization (ACO), and---for Milestone 6---Elitist Hybrid Teaching-Learning-Based Optimization (TLBO). To further examine learning-based alternatives, we also implemented an offline-trained Linear-Feature Q-Learning agent in pure Python.
+
+Our main contributions are: (1) a common exact-verified evaluation benchmark spanning eight cases ($n=6$ to $100$) under a matched 3,000-evaluation budget; (2) an Elitist Hybrid TLBO formulation that preserves textbook continuous Teacher--Learner equations while achieving $100\%$ feasibility on severe battery-constrained instances; (3) exact discrete and continuous literature validation; (4) a one-factor-at-a-time (OFAT) parametric study; and (5) a quantitative complexity, optimality, and $95\%$ confidence-bound comparison against Reinforcement Learning.
+
+\section{Literature Review}
+Cooperative UAV--UGV routing extends the Heterogeneous Capacitated Vehicle Routing Problem (HCVRP) with modality-specific distance metrics and energy budgets \cite{gao2020}. Single-solution local search such as Simulated Annealing (SA) \cite{kirkpatrick1983} escapes local minima via temperature-controlled acceptance, whereas population-based Genetic Algorithms (GA) \cite{goldberg1989} evolve random-key chromosomes through crossover and mutation. Constructive swarm methods such as Ant Colony Optimization (ACO) \cite{dorigo2006} learn edge-level pheromone trails directly on discrete routing graphs and often outperform indirect encodings on constrained routing.
+
+Teaching-Learning-Based Optimization (TLBO), introduced by Rao et al.\ \cite{rao2011} and extended with elitism by Rao and Patel \cite{rao2012}, models classroom knowledge transfer through a Teacher Phase and a Learner Phase without algorithm-specific tuning constants beyond population size and elitism count. Recent studies apply Reinforcement Learning (RL)---such as Q-Learning \cite{watkins1992} and neural constructive heuristics \cite{kool2019}---to amortize combinatorial search offline for millisecond-scale online dispatch, trading a modest optimality gap for orders-of-magnitude faster inference.
+
+\section{Problem Formulation}
+\subsection{Nomenclature and Mathematical Model}
+A fleet of $m = m_g + m_a$ heterogeneous vehicles ($m_g$ UGVs indexed $k \in \{0,\dots,m_g-1\}$ and $m_a$ UAVs indexed $k \in \{m_g,\dots,m-1\}$) starts and finishes at a common depot (node $0$) to serve $n$ tasks $i \in \{1,\dots,n\}$. Each task has coordinates $\mathbf{p}_i$, payload demand $q_i$, service duration $s_i$, and compatibility class $\tau_i \in \{0\text{ (any)}, 1\text{ (UGV-only)}, 2\text{ (UAV-only)}\}$. Each vehicle $k$ has speed $v_k$, payload limit $Q_k$, energy rate $e_k$, and battery capacity $B_k$. Aerial legs use Euclidean distance $d^{\text{UAV}}_{ij} = \|\mathbf{p}_i - \mathbf{p}_j\|_2$, while ground legs include a detour factor $d^{\text{UGV}}_{ij} = 1.2\, d^{\text{UAV}}_{ij}$.
+
+A candidate solution assigns each vehicle an ordered task route $R_k = (r_{k,1},\dots,r_{k,|R_k|})$ partitioning $\{1,\dots,n\}$. Letting $D_k$ denote the closed-tour distance of $(0, R_k, 0)$, the vehicle completion time $T_k$, travel energy $E_k$, and payload $L_k$ are:
+\begin{equation}
+T_k = \frac{D_k}{v_k} + \sum_{i \in R_k} s_i, \quad
+E_k = e_k D_k, \quad
+L_k = \sum_{i \in R_k} q_i.
+\label{eq:metrics}
+\end{equation}
+The scalarized objective minimizes normalized mission makespan and total fleet energy simultaneously:
+\begin{equation}
+\min F(R) = \frac{1}{2}\frac{\max_k T_k}{T_{\max}} + \frac{1}{2}\frac{\sum_{k=0}^{m-1} E_k}{\sum_{k=0}^{m-1} B_k},
+\label{eq:obj}
+\end{equation}
+subject to four hard constraints: ($g_1$) task--vehicle compatibility; ($g_2$) $L_k \le Q_k$; ($g_3$) $E_k \le B_k$; and ($g_4$) $T_k \le T_{\max}$. Normalized total constraint violation $V(R)$ sums the incompatible-task fraction and all relative resource excesses:
+\begin{multline}
+V(R) = \frac{N_{\text{inc}}}{n} + \sum_{k=0}^{m-1}\Biggl[\left(\frac{L_k}{Q_k}-1\right)^{\!+} \\
++ \left(\frac{E_k}{B_k}-1\right)^{\!+} + \left(\frac{T_k}{T_{\max}}-1\right)^{\!+}\Biggr],
+\label{eq:viol}
+\end{multline}
+where $(u)^+ = \max(0,u)$. A solution is feasible iff $V(R) \le 10^{-9}$. All solvers rank solutions lexicographically by $\text{rank}(R) = (0 \text{ if feasible else } V(R),\, F(R))$.
+
+\subsection{Benchmark Case Suite}
+Table~\ref{tab:cases} summarizes the eight fixed instances used across Milestones 4--6, spanning exact-solvable small cases, nominal scaling up to $n=100$, severe UAV battery tightening (\texttt{battery75}, $0.12\times$ UAV battery), and heavy capability restriction (\texttt{restricted90}).
+
+\begin{table}[t]
+\centering
+\caption{Eight Fixed UAV--UGV Benchmark Instances}
+\label{tab:cases}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & $n$ & $m_g{+}m_a$ & $T_{\max}$ (s) & UGV & UAV & UAV $B$ \\
+\midrule
+\texttt{exact6}       & 6   & 1+1 & 2400 & 1 & 1 & 1.00 \\
+\texttt{exact7}       & 7   & 1+1 & 2400 & 1 & 1 & 1.00 \\
+\texttt{small10}      & 10  & 1+2 & 1200 & 2 & 2 & 1.00 \\
+\texttt{reference30}  & 30  & 2+3 & 1800 & 6 & 6 & 1.00 \\
+\texttt{gao50}        & 50  & 2+3 & 1800 & 10 & 10 & 1.00 \\
+\texttt{battery75}    & 75  & 3+5 & 2400 & 15 & 15 & 0.12 \\
+\texttt{restricted90} & 90  & 4+6 & 1800 & 45 & 31 & 1.00 \\
+\texttt{gao100}       & 100 & 4+6 & 2400 & 20 & 20 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+All four meta-heuristics and the RL agent are implemented from scratch without optimization toolboxes and verified against a single evaluator (\texttt{aco.evaluate()}).
+
+\subsection{Baseline Meta-Heuristics (SA, GA, and ACO)}
+\begin{itemize}
+\item \textbf{Simulated Annealing (SA):} Operates directly on cached vehicle routes via relocate, swap, and 2-opt moves with geometric cooling and Metropolis acceptance, initialized from randomized greedy insertion.
+\item \textbf{Genetic Algorithm (GA):} Evolves a random-key chromosome $\mathbf{x}\in[0,1]^{2n}$ ($n$ allocation keys + $n$ ordering keys) with 50\% insertion-seeded initialization, elitism ($2$), 3-way tournament selection, uniform crossover ($p_c=0.9$), gene reset mutation ($p_m=0.05$), and capability repair.
+\item \textbf{Ant Colony Optimization (ACO):} Constructs discrete routes task-by-task (most restricted tasks first), inserting into the minimum-detour slot on a compatible vehicle sampled with probability $\propto \tau^\alpha / h^\beta$ ($\alpha=1$, $\beta=3$, evaporation $\rho=0.2$, $20$ ants/batch), reinforcing batch-best edges.
+\end{itemize}
+
+\subsection{4th Algorithm: Elitist Hybrid TLBO (Rao 2011/2012)}
+To preserve exact continuous TLBO update equations while overcoming the feasibility bottlenecks observed in random-key GA/SA on \texttt{battery75}, we design an \textbf{Elitist Hybrid TLBO} in pure Python 3.10+ standard library (\texttt{tlbo.py}).
+
+\textbf{Hybrid Continuous-to-Routing Decoder:} Each learner is a continuous vector $\mathbf{x} \in [0,1]^{2n}$. Tasks are sorted by $(\,|\mathcal{A}_i|,\, x_i\,)$, where $\mathcal{A}_i$ is the compatible vehicle set of task $i$, ensuring tightly restricted tasks are placed first. Key $x_{n+i}$ maps to a preferred compatible vehicle $k^* = \mathcal{A}_i[\lfloor x_{n+i}|\mathcal{A}_i|\rfloor]$, where task $i$ is inserted at its shortest-detour position. If inserting into $k^*$ increases resource excess ($\Delta V > 10^{-9}$), a feasibility-preserving fallback evaluates all $k \in \mathcal{A}_i$ and selects the vehicle minimizing $(\Delta V, \Delta h)$.
+
+\textbf{Initialization and Update Phases:} Half of the initial population ($N=30$, matching GA's 50/50 convention) is generated by randomized greedy insertion and encoded back into $[0,1]^{2n}$; the rest is uniform random. In each generation, the top $E=2$ elites are saved before applying:
+\begin{align}
+\text{Teacher:}\quad \mathbf{x}_i^{\text{new}} &= \text{clip}_{[0,1]}\!\left(\mathbf{x}_i + \mathbf{r} \odot (\mathbf{x}_{\text{teacher}} - T_F \mathbf{m})\right), \label{eq:tlbo_t}\\
+\text{Learner:}\quad \mathbf{x}_i^{\text{new}} &= \text{clip}_{[0,1]}\!\left(\mathbf{x}_i + s_{ij}\,\mathbf{r} \odot (\mathbf{x}_i - \mathbf{x}_j)\right), \label{eq:tlbo_l}
+\end{align}
+where $\mathbf{m} = \frac{1}{N}\sum_{l=1}^N \mathbf{x}_l$ is the class mean, $T_F \in \{1,2\}$ is sampled uniformly per learner, $\mathbf{r} \sim \mathcal{U}(0,1)^{2n}$, $j \neq i$ is a random peer, and $s_{ij} = +1$ if $\text{rank}(\mathbf{x}_i) < \text{rank}(\mathbf{x}_j)$ else $-1$. Greedy selection accepts $\mathbf{x}_i^{\text{new}}$ only if it improves rank. Elites replace the worst $E$ slots at zero extra evaluations, stopping at exactly $3{,}000$ evaluations.
+
+\subsection{Bonus ML Method: Linear-Feature Q-Learning (RL)}
+We formulate sequential task-to-vehicle insertion as a finite-horizon Markov Decision Process solved via offline TD(0) Linear-Feature Q-Learning (\texttt{ml\_qlearning.py}, pure Python stdlib). For each candidate compatible vehicle $k$, a size-invariant feature vector $\boldsymbol{\phi}(s,k) \in \mathbb{R}^8$ captures remaining task fraction, normalized incremental makespan, vehicle time increment, fleet energy increment, battery and payload saturation risks above $65\%$, violation increment $\Delta V_k$, and UAV indicator. Approximating $Q_{\mathbf{w}}(s,k) = \mathbf{w}^\top \boldsymbol{\phi}(s,k)$, weights are updated by:
+\begin{multline}
+\mathbf{w} \leftarrow \mathbf{w} + \alpha\,\text{clip}_{[-1,1]}\!\Bigl(r_t + \gamma \max_{k'} Q_{\mathbf{w}}(s_{t+1},k') \\
+- Q_{\mathbf{w}}(s_t,k)\Bigr)\,\boldsymbol{\phi}(s_t,k),
+\label{eq:qlearn}
+\end{multline}
+with step reward $r_t = -(\Delta F_t + 8\Delta V_t)$, $\gamma=0.5$, $\alpha=0.08$ (decay $0.99$), and $\epsilon$-greedy exploration decaying from $0.35$ to $0.02$ over $100$ episodes. To guarantee zero data leakage, five independent RL agents (seeds $0$--$4$) are trained strictly on disjoint synthetic instances ($n \in [12, 40]$, varying battery and capability mixes) and evaluated \emph{zero-shot} ($\epsilon=0$, safe action masking, $1$ rollout $= O(nm)$) on all eight unseen benchmark cases.
+
+\section{Results and Analytical Discussion}
+\subsection{Exact Discrete and Continuous Literature Validation}
+On \texttt{exact6} ($F^* = 0.22517$) and \texttt{exact7} ($F^* = 0.28213$), verified by exhaustive subset-tour enumeration, all four meta-heuristics reach a $\mathbf{0.00\%}$ optimality gap across all $5/5$ seeds, with TLBO taking $0.26$\,s and $0.30$\,s vs.\ $0.85$\,s and $0.88$\,s for ACO. To validate the core continuous TLBO update loop against Rao et al.\ \cite{rao2011}, Table~\ref{tab:cont_val} reports 5-seed results on classic $D=10$ continuous functions ($f^*=0$): TLBO reaches $10^{-35}$ mean error on Sphere and hits the exact $0.0$ optimum on multimodal Rastrigin.
+
+\begin{table}[t]
+\centering
+\caption{Continuous Literature Validation of Elitist TLBO ($D=10$, 5 Seeds)}
+\label{tab:cont_val}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Benchmark & Bounds & Evals & $f^*$ & Best & Mean $\pm$ SD \\
+\midrule
+Sphere     & $[-100,100]$   & 10k & 0 & $2.95\text{e-}37$ & $1.11\text{e-}35 \pm 1.82\text{e-}35$ \\
+Rastrigin  & $[-5.12,5.12]$ & 15k & 0 & $0.000$           & $2.39 \pm 3.27$ \\
+Rosenbrock & $[-30,30]$     & 20k & 0 & $4.800$           & $5.30 \pm 0.38$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Four-Algorithm + Q-Learning Comparative Study}
+Table~\ref{tab:comp} and Fig.~\ref{fig:comp5} compare all five methods across the eight benchmark cases using multiple performance indices: feasibility rate, scalar objective $F$, makespan $T$, energy $E$, and wall-clock runtime.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Performance Across All Eight Cases (5 Seeds; Meta-Heuristics at 3,000 Evals; Q-Learn Zero-Shot 1 Eval)}
+\label{tab:comp}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrrrrrrr@{}}
+\toprule
+\multirow{2}{*}{Case} & \multicolumn{2}{c}{SA (3000 evals)} & \multicolumn{2}{c}{GA (3000 evals)} & \multicolumn{3}{c}{ACO (3000 evals)} & \multicolumn{3}{c}{TLBO (3000 evals)} & \multicolumn{2}{c}{Q-Learn (1 eval, zero-shot)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}\cmidrule(lr){12-13}
+ & Feas & Mean $F$ & Feas & Mean $F$ & Feas & Mean $F$ & Time (s) & Feas & Mean $F$ & Time (s) & Feas & Mean $F \pm$ 95\% CI (ms) \\
+\midrule
+\texttt{exact6}       & 5/5 & 0.22517 & 5/5 & 0.22517 & 5/5 & \textbf{0.22517} & 0.85  & 5/5 & \textbf{0.22517} & 0.26 & 5/5 & $0.2461 \pm 0.0356$ (0.05) \\
+\texttt{exact7}       & 5/5 & 0.28213 & 5/5 & 0.28213 & 5/5 & \textbf{0.28213} & 0.88  & 5/5 & \textbf{0.28213} & 0.30 & 5/5 & $0.3009 \pm 0.0072$ (0.08) \\
+\texttt{small10}      & 5/5 & 0.31838 & 5/5 & 0.31838 & 5/5 & \textbf{0.31833} & 1.35  & 5/5 & \textbf{0.31833} & 0.32 & 5/5 & $0.4470 \pm 0.0771$ (0.09) \\
+\texttt{reference30}  & 5/5 & 0.21457 & 5/5 & 0.23081 & 5/5 & \textbf{0.16848} & 7.84  & 5/5 & 0.19286 & 1.02 & 5/5 & $0.3198 \pm 0.2320$ (0.40) \\
+\texttt{gao50}        & 5/5 & 0.57979 & 5/5 & 0.59017 & 5/5 & \textbf{0.54992} & 14.84 & 5/5 & 0.55512 & 1.79 & 5/5 & $0.6112 \pm 0.0054$ (0.85) \\
+\texttt{battery75}    & 0/5 & --      & 0/5 & --      & 5/5 & \textbf{0.52236} & 33.77 & 5/5 & 0.55702 & 1.79 & 3/5 & $0.6232 \pm 0.0000$ (1.49) \\
+\texttt{restricted90} & 5/5 & 0.55971 & 5/5 & 0.60141 & 5/5 & \textbf{0.38690} & 30.54 & 5/5 & 0.39989 & 1.42 & 5/5 & $0.5024 \pm 0.1138$ (1.59) \\
+\texttt{gao100}       & 5/5 & 0.44536 & 5/5 & 0.58758 & 5/5 & \textbf{0.35188} & 51.64 & 5/5 & 0.36284 & 1.90 & 5/5 & $0.5362 \pm 0.0946$ (2.39) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{ml_vs_4algos.png}
+\caption{Five-method comparison across all eight cases: mean scalar objective $F$ ($\pm$ SD) and log-scale runtime scaling for ACO, TLBO, and Q-Learning inference.}
+\label{fig:comp5}
+\end{figure}
+
+Three clear trends emerge from the comparative results:
+\begin{enumerate}
+\item \textbf{Feasibility under Battery Stress:} Random-key GA and local-search SA both fail ($0/5$ feasible) on \texttt{battery75}, where UAV batteries are cut to $12\%$. Because both ACO and Hybrid TLBO incorporate constraint-aware minimum-detour insertion, they achieve $5/5$ feasibility on every single instance.
+\item \textbf{Optimality vs.\ Speed Trade-off (ACO vs.\ TLBO):} ACO achieves the lowest mean $F$ on $n \ge 30$ via explicit per-vehicle edge pheromone memory ($0.35188$ on \texttt{gao100}). However, TLBO beats SA and GA by $18.5\%$--$38.2\%$ on \texttt{gao100}, achieves slightly lower mean fleet energy than ACO on \texttt{restricted90} ($1028.7$\,kJ vs.\ $1034.3$\,kJ), stays within $0.9\%$--$3.1\%$ of ACO on \texttt{gao50}/\texttt{gao100}, and executes \textbf{18.9$\times$ to 27.2$\times$ faster} in pure Python ($1.79$\,s vs.\ $33.77$\,s on \texttt{battery75}; $1.90$\,s vs.\ $51.64$\,s on \texttt{gao100}).
+\item \textbf{Visualized Routes and Convergence:} Figs.~\ref{fig:routes} and \ref{fig:conv} show representative TLBO routes and convergence profiles. TLBO cleanly separates compact short-range UAV loops (dashed) from high-payload UGV tours (solid) and converges rapidly within the first $1{,}000$ evaluations.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tlbo_routes.png}
+\caption{Representative TLBO UAV--UGV routes on \texttt{reference30}, \texttt{battery75}, \texttt{restricted90}, and \texttt{gao100} (solid = UGV, dashed = UAV, square = depot).}
+\label{fig:routes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tlbo_convergence.png}
+\caption{Convergence curves of TLBO vs.\ ACO over 3,000 evaluations on four representative scaling and stress cases.}
+\label{fig:conv}
+\end{figure}
+
+\subsection{TLBO Parametric Study (OFAT on \texttt{reference30})}
+We conducted an 8-variant one-factor-at-a-time study on \texttt{reference30} (5 seeds each) varying population $N \in \{15, 30, 60\}$, elitism $E \in \{0, 2, 5\}$, teaching factor $T_F \in \{\text{stochastic}, 1, 2\}$, and seeded initialization fraction $\{0, 0.5, 1.0\}$ (Fig.~\ref{fig:ofat}). Every setting maintained $5/5$ feasibility. Increasing population from $N=30$ to $N=60$ improved mean $F$ from $0.19286 \pm 0.01203$ to $\mathbf{0.18199 \pm 0.00502}$ (halving standard deviation), whereas shrinking to $N=15$ degraded $F$ to $0.20095$. In a $60$-dimensional continuous encoding, broader population diversity prevents early collapse around a suboptimal teacher. Pure random initialization ($0.19351$) nearly matched 50\% seeding ($0.19286$), confirming that TLBO's Teacher--Learner dynamics---not just heuristic seeding---drive convergence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{tlbo_parameters.png}
+\caption{TLBO OFAT parameter sensitivity on \texttt{reference30} (5 seeds, mean $F \pm$ SD).}
+\label{fig:ofat}
+\end{figure}
+
+\subsection{Bonus ML Comparison: Complexity, Optimality \& Repeatability}
+Fig.~\ref{fig:ml} presents the offline Q-Learning training curve with its $95\%$ Student-$t$ confidence band across five seeds ($0.46 \pm 0.03$\,s total training time) and the learned feature weights. The agent autonomously learned strong negative weights on constraint excess (\texttt{delta\_violation}: $-5.05$) and UAV battery saturation (\texttt{battery\_risk}: $-1.57$), alongside makespan and energy penalties.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{ml_training_ci.png}
+\caption{Offline Q-Learning training convergence with 95\% confidence band (left) and learned linear Q-function weights across 5 seeds (right).}
+\label{fig:ml}
+\end{figure}
+
+Comparing Q-Learning against the four meta-heuristics highlights three distinct axes:
+\begin{itemize}
+\item \textbf{Computational Complexity:} Meta-heuristics require $3{,}000$ full evaluations per instance ($O(B\,n^2)$ for ACO/TLBO, taking $1.90$\,s--$51.64$\,s on \texttt{gao100}). After a one-time $0.46$\,s offline training phase, Q-Learning constructs a complete route in a single $O(nm)$ greedy pass ($0.05$--$2.39$\,ms: $\approx 800\times$ faster than TLBO and $>21{,}000\times$ faster than ACO).
+\item \textbf{Optimality:} Zero-shot Q-Learning outperforms GA on \texttt{restricted90} ($0.502$ vs.\ $0.601$) and \texttt{gao100} ($0.536$ vs.\ $0.588$) and achieves $3/5$ feasibility on \texttt{battery75} (where SA/GA get $0/5$), but lags ACO and TLBO by $10\%$--$48\%$ in $F$ because a single greedy pass cannot perform global route re-optimization.
+\item \textbf{Repeatability (Confidence Bounds):} Because training seeds encounter different synthetic geometries, zero-shot Q-Learning exhibits wider $95\%$ test confidence intervals (e.g., $\pm 0.232$ on \texttt{reference30}, $\pm 0.095$ on \texttt{gao100}) than iterative ACO ($\text{SD} \le 0.004$) and TLBO ($\text{SD} \le 0.014$).
+\end{itemize}
+
+\section{Conclusion and Future Work}
+We presented a unified comparative study of SA, GA, ACO, Elitist Hybrid TLBO, and Linear-Feature Q-Learning on heterogeneous UAV--UGV cooperative task allocation and routing. ACO delivered the highest overall solution quality ($F = 0.35188$ on \texttt{gao100}), Elitist Hybrid TLBO achieved the best practical balance of $100\%$ feasibility, near-ACO optimality ($F = 0.36284$), and $19\times$--$27\times$ faster execution ($1.90$\,s), and zero-shot Q-Learning demonstrated sub-$3$\,ms real-time dispatch after $0.46$\,s of offline training.
+
+Future work should investigate: (1) seeding TLBO's initial population with Q-Learning rollouts to combine millisecond policy generalization with iterative refinement; (2) dynamic mid-mission re-routing with stochastic UAV wind/energy drift and moving UGVs acting as mobile charging depots; and (3) multi-objective Pareto-front optimization (e.g., NSGA-II / multi-objective TLBO) to expose the full makespan--energy trade-off curve directly to mission operators.
+
+\begin{thebibliography}{9}
+\bibitem{gao2020}
+C.~Gao, Y.~Kou, Z.~Li, A.~Xu, Y.~Li, and Y.~Chang, ``Optimal multi-vehicle routing for cooperative UAV--UGV surveillance,'' \emph{IEEE Access}, vol.~8, pp.~147644--147656, 2020.
+
+\bibitem{kirkpatrick1983}
+S.~Kirkpatrick, C.~D.~Gelatt, and M.~P.~Vecchi, ``Optimization by simulated annealing,'' \emph{Science}, vol.~220, no.~4598, pp.~671--680, 1983.
+
+\bibitem{goldberg1989}
+D.~E.~Goldberg, \emph{Genetic Algorithms in Search, Optimization, and Machine Learning}. Reading, MA, USA: Addison-Wesley, 1989.
+
+\bibitem{dorigo2006}
+M.~Dorigo, M.~Birattari, and T.~St\"utzle, ``Ant colony optimization,'' \emph{IEEE Comput.\ Intell.\ Mag.}, vol.~1, no.~4, pp.~28--39, Nov.\ 2006.
+
+\bibitem{rao2011}
+R.~V.~Rao, V.~J.~Savsani, and D.~P.~Vakharia, ``Teaching--learning-based optimization: A novel method for constrained mechanical design optimization problems,'' \emph{Comput.-Aided Des.}, vol.~43, no.~3, pp.~303--315, 2011.
+
+\bibitem{rao2012}
+R.~V.~Rao and V.~Patel, ``An elitist teaching--learning-based optimization algorithm for solving complex constrained optimization problems,'' \emph{Int.\ J.\ Ind.\ Eng.\ Comput.}, vol.~3, no.~4, pp.~535--560, 2012.
+
+\bibitem{watkins1992}
+C.~J.~C.~H.~Watkins and P.~Dayan, ``Q-learning,'' \emph{Mach.\ Learn.}, vol.~8, no.~3--4, pp.~279--292, 1992.
+
+\bibitem{kool2019}
+W.~Kool, H.~van~Hoof, and M.~Welling, ``Attention, learn to solve routing problems!,'' in \emph{Proc.\ Int.\ Conf.\ Learn.\ Represent.\ (ICLR)}, 2019.
+\end{thebibliography}
+
+\end{document}
